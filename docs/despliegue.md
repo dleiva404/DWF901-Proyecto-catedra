@@ -6,7 +6,7 @@
 
 **Alcance:** instalación, configuración, ejecución, pruebas y recuperación con Docker Compose.
 
-> **Estado de la entrega:** despliegue local verificado. La publicación en un servidor externo, la URL pública y la validación del QR desde internet quedan pendientes hasta que se habilite el alojamiento.
+> **Estado de la entrega:** despliegue local verificado y entorno público operativo en un VPS de OVHcloud (2 de diciembre de 2026). React, JSF y la API fueron comprobados desde un navegador externo; la validación del destino público del QR sigue pendiente.
 
 ## 1. Componentes del despliegue
 
@@ -155,31 +155,95 @@ Las siguientes capturas corresponden a las comprobaciones efectivamente realizad
 
 ## 6. Publicación en un servidor virtual
 
-**Estado: pendiente de ejecución y validación.** El entorno local funciona; la dirección pública todavía no se ha comprobado.
+**Estado:** VPS publicado y comprobado desde una computadora externa el **2 de diciembre de 2026**. El despliegue utiliza HTTP en el puerto 80, de acuerdo con la opción de demostración contemplada por la guía de la Fase 4. No se configuró un dominio ni se requiere HTTPS para esta demostración. No se deben utilizar datos personales reales ni contraseñas reutilizadas en este entorno HTTP.
 
-**URL pública:** pendiente de asignar tras el aprovisionamiento del VPS.
+**Alojamiento:** OVHcloud VPS, Ubuntu 26.04 LTS, acceso por SSH; aplicación y base de datos alojadas en contenedores Docker.
 
-Procedimiento de publicación previsto para el servidor Linux seleccionado por el grupo:
+### 6.1 Direcciones públicas verificadas
 
-1. Verificar que el VPS esté aprovisionado, que disponga de IP pública y que se pueda administrar por SSH.
-2. Instalar Docker Engine y Docker Compose siguiendo las instrucciones oficiales para la versión de Ubuntu del servidor.
-3. Obtener la versión del repositorio que contenga los archivos de despliegue; no copiar `.env` ni claves locales al repositorio.
-4. Crear `.env` en el servidor a partir de `.env.example` con contraseñas nuevas y privadas.
-5. **Antes de permitir acceso general**, restringir el puerto web desde el firewall y cambiar las contraseñas predeterminadas de los ocho usuarios de prueba por contraseñas diferentes y seguras.
-6. Ejecutar `docker compose up -d --build` y comprobar `docker compose ps` y los logs de `app`.
-7. Permitir públicamente solo el puerto **80** (o **443** si se configura HTTPS). Mantener **3306** y **8080** sin acceso externo; restringir SSH a los administradores.
-8. Probar la URL pública, la API, el acceso por perfiles y la descarga de constancias. Escanear el QR desde otro dispositivo para verificar que use la **dirección pública**, nunca `localhost:8080`.
-9. Registrar aquí la URL final y el resultado de las pruebas, sin publicar contraseñas ni tokens.
+| Componente | URL pública | Resultado observado |
+| --- | --- | --- |
+| Cliente React | `http://149.202.45.174/` | Pantalla de inicio de sesión visible y acceso al panel de empleado Juan Pérez. |
+| Aplicación JSF | `http://149.202.45.174/SistemaRRHH/login.xhtml` | Pantalla de inicio de sesión visible. |
+| API REST | `http://149.202.45.174/SistemaRRHH/api/ping` | HTTP 200; respuesta `{"status":"ok"}`. |
 
-El proxy nginx conserva el encabezado `Host` mediante `proxy_set_header Host $http_host;`, necesario para generar enlaces que utilicen el servidor público. En la configuración actual se emplea un único origen y no es necesario modificar CORS. Si el frontend y la API se publicaran en orígenes distintos, habría que configurar `-Dapi.cors.origenes` y `VITE_API_BASE_URL`, según la guía del proyecto. Para un dominio con HTTPS y terminación TLS externa, también debe revisarse la detección del protocolo en Tomcat antes de validar el QR.
+**Alcance de esta validación:** el acceso de Juan Pérez se observó en React desde la IP pública. Las pruebas funcionales de los demás roles, la aprobación de constancias y la persistencia se completaron en el entorno local (sección 5); no se presentan como pruebas públicas ya ejecutadas.
 
-### Cambio de contraseñas antes de publicar
+### 6.2 Pasos ejecutados en el VPS
 
-Cambiar las contraseñas de los ocho usuarios de prueba: `juan`, `carlos`, `ana`, `carlos.cornejo`, `david.leiva`, `moises.garcia`, `alcyr.figueroa` y `nelson.solano`.
+1. Se aprovisionó un VPS Ubuntu con IP pública `149.202.45.174` y se confirmó el acceso por SSH.
+2. Se instalaron Docker Engine y el plugin de Compose con los paquetes disponibles en Ubuntu:
 
-Para cada usuario, acceder de forma **no expuesta públicamente** con sus credenciales iniciales y utilizar la operación autenticada `POST /SistemaRRHH/api/auth/cambiar-contrasena`, con un token Bearer válido y los campos `actual` y `nueva`. Utilizar una contraseña distinta y segura por usuario. Compartirlas únicamente a través de un canal privado del equipo. No registrar contraseñas ni tokens en Git, capturas, logs compartidos o documentación.
+   ```sh
+   sudo apt update
+   sudo apt install -y docker.io docker-compose-v2 docker-buildx
+   ```
 
-Los tokens de acceso viven en memoria: reiniciar `app` invalida las sesiones existentes, lo que obliga a iniciar sesión nuevamente. La configuración está prevista para una sola instancia de Tomcat.
+3. Se obtuvo la rama de trabajo que contiene los archivos del despliegue:
+
+   ```sh
+   git clone --branch feature/despliegue-arquitectura-sara --single-branch https://github.com/dleiva404/DWF901-Proyecto-catedra.git
+   cd DWF901-Proyecto-catedra
+   ```
+
+   Una vez integrados los cambios a `main`, las siguientes instalaciones deben utilizar la rama estable acordada por el equipo.
+
+4. Se creó el archivo privado de entorno en el servidor, sin registrarlo en Git:
+
+   ```sh
+   cp .env.example .env
+   chmod 600 .env
+   nano .env
+   ```
+
+   Se definieron las credenciales de MySQL, manteniendo `MAIL_HABILITADO=false`.
+
+5. Antes de exponer la página al público, se limitó temporalmente el enlace del puerto web a `127.0.0.1:80:80` en la copia del VPS. Se levantaron los contenedores:
+
+   ```sh
+   sudo docker compose up -d --build
+   sudo docker compose ps
+   ```
+
+6. Se confirmó la API desde el propio servidor con `curl -i http://127.0.0.1/SistemaRRHH/api/ping`. Se cambiaron las contraseñas iniciales de los ocho usuarios mediante la API, con el puerto web aún limitado a localhost (procedimiento en 6.3).
+7. Tras cambiar las claves, se restituyó la publicación del cliente en `80:80`, se ejecutó `sudo docker compose up -d` y se verificó que `cliente` publicara `0.0.0.0:80->80/tcp`; `app` y `db` permanecieron en la red interna de Docker. MySQL reportó estado `healthy`.
+8. Desde un navegador externo se comprobaron React, JSF, la respuesta de la API y el inicio de sesión del empleado Juan Pérez en React.
+
+La aplicación quedó en tres servicios: **`db`** (MySQL 8, volumen persistente), **`app`** (Tomcat 9, WAR Java 8) y **`cliente`** (nginx y React). No se publicaron los puertos 3306 ni 8080 desde Docker. La ruta `/SistemaRRHH/` sigue siendo reenviada a Tomcat por nginx y conserva el encabezado `Host` para construir enlaces con la dirección del servidor.
+
+### 6.3 Cambio y resguardo de contraseñas
+
+Se actualizaron las credenciales de los usuarios de demostración `juan`, `carlos`, `ana`, `carlos.cornejo`, `david.leiva`, `moises.garcia`, `alcyr.figueroa` y `nelson.solano`, **antes de publicar el puerto 80**.
+
+Para reproducir el procedimiento sin exponer contraseñas, se debe mantener el servicio web accesible solo desde localhost durante la operación y, por cada usuario:
+
+1. Autenticarse con `POST /SistemaRRHH/api/auth/login` usando la contraseña vigente y obtener el token de sesión.
+2. Enviar `POST /SistemaRRHH/api/auth/cambiar-contrasena` con el encabezado `Authorization: Bearer <token>` y un cuerpo JSON que contenga los campos `actual` y `nueva`.
+3. Utilizar contraseñas nuevas, únicas y seguras; comprobar el acceso con la nueva contraseña y, únicamente después, habilitar el puerto 80 público.
+
+Las nuevas credenciales se generaron de manera individual y se guardaron en un archivo privado **fuera del repositorio**, con permisos restringidos. **No se incluyen contraseñas, tokens ni archivos `.env` en GitHub o en esta documentación.** Deben compartirse únicamente por un canal privado entre las personas autorizadas del equipo.
+
+### 6.4 Evidencias del entorno público
+
+Las capturas siguientes se obtuvieron desde el navegador durante la validación del VPS; no exponen contraseñas.
+
+**Figura 7.** Acceso público al cliente React.
+
+![Pantalla de inicio de sesión de React desde la IP pública](img/evidencias/vps_react_login.png)
+
+**Figura 8.** Acceso público a la aplicación JSF.
+
+![Pantalla de inicio de sesión JSF desde la IP pública](img/evidencias/vps_jsf_login.webp)
+
+**Figura 9.** Respuesta de la API desde la IP pública.
+
+![Respuesta del endpoint de verificación de la API pública](img/evidencias/vps_api_ping.webp)
+
+**Figura 10.** Inicio de sesión con el rol EMPLEADO en React desde el VPS.
+
+![Panel de solicitudes de Juan Pérez en React publicado](img/evidencias/vps_react_empleado_juan.webp)
+
+**Validación todavía pendiente:** solicitar y aprobar una constancia de Copro **desde el servidor público**, abrir el PDF y escanear su código QR desde otro dispositivo para comprobar que apunta a `http://149.202.45.174/` y no a una dirección local. El PDF con el logo y el QR ya se verificó en el entorno local (sección 5), pero eso no sustituye la prueba de la dirección pública.
 
 ## 7. Reinicio y persistencia
 
@@ -230,14 +294,15 @@ docker compose up -d --build
 
 El script `sistema_permisos.sql` se ejecutará nuevamente al inicializar el volumen vacío. Esta operación **no afecta** una instancia de MySQL local externa a Docker, como la utilizada desde MySQL Workbench.
 
-## 9. Verificaciones pendientes para cerrar el despliegue
+## 9. Verificaciones para cerrar el despliegue
 
-- [ ] VPS accesible y Docker Compose funcionando desde una copia recién clonada del repositorio.
-- [ ] URL pública registrada y probada desde un dispositivo externo.
-- [ ] Contraseñas iniciales cambiadas antes de abrir el acceso general.
-- [ ] Acceso público limitado al puerto 80 o 443; puertos de MySQL y Tomcat internos.
-- [ ] Código QR de la constancia de Copro verificado con la URL pública.
-- [ ] Prueba de inicio de sesión y persistencia repetida en el servidor público.
-- [ ] Confirmación grupal del entorno de demostración y respaldo con Docker local.
+- [x] VPS accesible y Docker Compose funcionando desde una copia recién clonada de la rama del proyecto.
+- [x] URL pública registrada; React, JSF y API comprobados desde un navegador externo.
+- [x] Contraseñas iniciales de los ocho usuarios cambiadas antes de abrir el acceso público.
+- [x] Solo el puerto web 80 publicado por Docker; MySQL (3306) y Tomcat (8080) permanecen internos.
+- [x] Inicio de sesión del empleado Juan Pérez comprobado en React desde el VPS.
+- [ ] Código QR de la constancia de Copro verificado con la dirección pública.
+- [ ] Prueba de los demás roles y persistencia repetida en el servidor público.
+- [ ] Confirmación grupal del entorno de demostración y ensayo con Docker local como respaldo.
 
 La documentación de los módulos Spring, el modelo de datos y las decisiones arquitectónicas se encuentra en [arquitectura.md](arquitectura.md).
