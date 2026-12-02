@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: sistema_permisos
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: America/El_Salvador
+    volumes:
+      - datos-mysql:/var/lib/mysql
+      - ./sistema_permisos.sql:/docker-entrypoint-initdb.d/01-sistema_permisos.sql:ro
+      - ./docker/mysql-client.cnf:/etc/mysql/conf.d/client-charset.cnf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/sistema_permisos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      TZ: America/El_Salvador
+      TOKEN_MINUTOS: ${TOKEN_MINUTOS:-30}
+      MAIL_HABILITADO: ${MAIL_HABILITADO:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PUERTO: ${MAIL_PUERTO:-587}
+      MAIL_USUARIO: ${MAIL_USUARIO:-}
+      MAIL_CLAVE: ${MAIL_CLAVE:-}
+      MAIL_REMITENTE: ${MAIL_REMITENTE:-}
+
+  cliente:
+    build:
+      context: ./cliente
+      args:
+        VITE_API_BASE_URL: /SistemaRRHH/api
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+
+volumes:
+  datos-mysql:
