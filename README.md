@@ -14,15 +14,20 @@ El proyecto integra una aplicación Java con **JSF**, una **API REST** implement
 | API REST | JAX-RS con Jersey 2.41 |
 | Serialización de datos | Jackson (JSON) |
 | Acceso a datos | JPA, Hibernate y MySQL |
+| Spring Core | Inyección de dependencias con `@ComponentScan`, `@Service`, `@Repository` y `@Autowired` |
+| Spring Data JPA | Repositorios JPA integrados con la persistencia existente |
+| Spring Security | Autenticación Bearer y autorización por rutas y roles en `/api/*` |
+| Notificaciones | JavaMail; envío asíncrono opcional de correos |
 | Base de datos | MySQL 8 |
-| Cliente consumidor | React y Vite |
+| Cliente consumidor | React, Vite y Node.js 24 |
 | Servidor de aplicaciones | Apache Tomcat 9 |
+| Despliegue | Docker Compose, imágenes de MySQL 8 y Tomcat 9, nginx para React |
 | Gestión de dependencias | Maven (proyecto WAR) y npm (cliente) |
 | Autenticación | Tokens Bearer opacos y autorización por rol |
 | Pruebas y documentación | Postman, matriz Excel y contrato REST |
 | Control de versiones | Git y GitHub |
 
-La API y el cliente consumidor funcionan como componentes separados: el backend se despliega en Tomcat y el cliente se ejecuta mediante Vite.
+En desarrollo local, el backend se despliega en Tomcat y el cliente se ejecuta mediante Vite. Con Docker Compose, nginx sirve el cliente React y redirige `/SistemaRRHH/` a Tomcat; la API REST continúa implementada con Jersey (JAX-RS), integrada con Spring sin utilizar Spring MVC.
 
 ## Funcionalidades
 
@@ -56,6 +61,12 @@ La API y el cliente consumidor funcionan como componentes separados: el backend 
 - Descarga de constancias en PDF, cuando corresponde.
 - Registro y consulta de incapacidades conforme a las operaciones autorizadas.
 
+### Administración de usuarios (ADMIN)
+
+- Panel **Usuarios del sistema** en la aplicación JSF para consultar usuarios y su estado.
+- Asignación de roles y activación o desactivación de cuentas, sujetas a las validaciones y permisos del servidor.
+- Acceso restringido al perfil `ADMIN`; el panel administrativo está disponible en **JSF**, no como módulo del cliente React.
+
 ### Cliente consumidor REST
 
 - Pantallas para iniciar sesión y utilizar los módulos habilitados según el rol.
@@ -64,15 +75,16 @@ La API y el cliente consumidor funcionan como componentes separados: el backend 
 
 ## Roles y permisos
 
-El script de base de datos contempla los roles `ADMIN`, `EMPLEADO`, `JEFATURA` y `RRHH`. La integración REST documentada para el Sprint III se centra en los siguientes perfiles:
+El sistema contempla cuatro roles, cuyas operaciones son autorizadas en el servidor:
 
-| Rol | Funciones principales en el cliente y la API |
+| Rol | Funciones principales |
 | --- | --- |
-| Empleado | Iniciar sesión, registrar y consultar solicitudes propias, revisar vacaciones, solicitar constancias y registrar incapacidades. |
-| Jefatura | Consultar solicitudes del ámbito autorizado y aprobarlas o rechazarlas. |
-| Recursos Humanos (RRHH) | Consultar información autorizada de empleados, constancias e incapacidades y gestionar constancias. |
+| `EMPLEADO` | Registrar y consultar solicitudes propias, revisar vacaciones, solicitar constancias y registrar incapacidades. |
+| `JEFATURA` | Consultar solicitudes del ámbito autorizado y aprobarlas o rechazarlas. |
+| `RRHH` | Consultar información autorizada de empleados, constancias e incapacidades y gestionar constancias. |
+| `ADMIN` | Administrar usuarios, roles y estado de las cuentas desde el panel **Usuarios del sistema** de JSF. |
 
-El rol `ADMIN` está definido en los datos iniciales; no se presenta aquí como un módulo funcional del cliente consumidor del Sprint III. La autorización efectiva siempre debe comprobarse en el servidor.
+La autenticación y autorización de la API se gestionan con Spring Security. El panel `ADMIN` es funcional en la aplicación JSF; **no se presenta como un módulo administrativo del cliente React**. La autorización efectiva siempre se comprueba en el servidor.
 
 ## Instalación y ejecución
 
@@ -164,6 +176,31 @@ Abrir **http://localhost:5500** en el navegador. La dirección de la API utiliza
 
 Para información específica del frontend, consultar el [README del cliente](cliente/README.md).
 
+### Ejecución con Docker
+
+Docker Compose permite ejecutar conjuntamente **MySQL 8, Tomcat 9 con `SistemaRRHH.war` y el cliente React servido por nginx**. El archivo `.env` contiene las credenciales locales y debe permanecer fuera de Git.
+
+Desde la raíz del repositorio:
+
+```bash
+cp .env.example .env
+# Configurar contraseñas en .env antes de iniciar los contenedores.
+docker compose up -d --build
+docker compose ps
+```
+
+En Windows, el primer comando puede sustituirse por `Copy-Item .env.example .env` en PowerShell.
+
+| Servicio | Dirección local |
+| --- | --- |
+| Cliente React | `http://localhost/` |
+| Aplicación JSF | `http://localhost/SistemaRRHH/login.xhtml` |
+| API REST | `http://localhost/SistemaRRHH/api/ping` |
+
+Para detener el entorno conservando los datos de MySQL, ejecutar `docker compose down`. **No utilizar `docker compose down -v` si se quieren conservar los datos**, porque elimina el volumen persistente.
+
+La [guía de despliegue](docs/despliegue.md) incluye configuración, verificación de los tres servicios, pruebas, recuperación ante fallos y el procedimiento para el entorno público. La [arquitectura técnica](docs/arquitectura.md) explica los componentes Spring y las decisiones de diseño.
+
 ## Usuarios y credenciales de prueba
 
 El archivo SQL incluye cuentas iniciales con contraseñas almacenadas mediante **hash**, utilizadas durante las pruebas del proyecto.
@@ -181,11 +218,19 @@ El archivo SQL incluye cuentas iniciales con contraseñas almacenadas mediante *
 ```text
 DWF901-Proyecto-catedra/
 ├── cliente/
+│   ├── Dockerfile
+│   ├── nginx.conf
 │   ├── src/
 │   ├── package.json
 │   ├── vite.config.js
 │   └── README.md
+├── docker/
+│   └── setenv.sh
 ├── docs/
+│   ├── arquitectura.md
+│   ├── despliegue.md
+│   ├── img/
+│   │   └── arquitectura.png
 │   ├── contrato-api-rest.md
 │   ├── endpoints-empleado.md
 │   ├── DWF901_SprintIII_Postman_Limpio_Entrega.json
@@ -197,6 +242,9 @@ DWF901-Proyecto-catedra/
 │       ├── java/
 │       ├── resources/
 │       └── webapp/
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example
 ├── pom.xml
 ├── sistema_permisos.sql
 └── README.md
@@ -206,7 +254,8 @@ DWF901-Proyecto-catedra/
 - **`src/main/resources/`:** configuración de conexión, persistencia y API.
 - **`src/main/webapp/`:** vistas y recursos de la aplicación JSF, además de la configuración web.
 - **`cliente/`:** cliente consumidor React + Vite, independiente del WAR.
-- **`docs/`:** contrato de API, pruebas, matriz, colección Postman y scripts de comprobación.
+- **`docs/`:** manuales de arquitectura y despliegue, diagramas, contrato de API, pruebas, matriz, colección Postman y scripts de comprobación.
+- **`Dockerfile`, `docker-compose.yml` y `docker/`:** construcción y orquestación del despliegue reproducible.
 
 ## API REST
 
@@ -243,6 +292,8 @@ Documentación disponible:
 - [Matriz de pruebas REST — Excel](docs/DWF901%20Matriz%20de%20Pruebas.xlsx).
 - [Contrato de la API REST](docs/contrato-api-rest.md).
 - [Manual de correo y contraseñas](docs/manual-correo-y-contrasena.md).
+- [Arquitectura técnica — Fase 4](docs/arquitectura.md).
+- [Guía de despliegue — Fase 4](docs/despliegue.md).
 - [Notas de versión de la Fase 4](docs/notas-version-fase4.md).
 - [Migración de recuperación de contraseñas](docs/sql/recuperacion_contrasena.sql).
 - [Documentación de endpoints de Empleado](docs/endpoints-empleado.md).
@@ -259,15 +310,15 @@ Para importar la colección en Postman:
 
 - **Protección de datos:** no incorporar a GitHub contraseñas, tokens reales, respaldos locales o datos personales de prueba que no deban publicarse.
 - **Base de datos:** la ejecución de `sistema_permisos.sql` es destructiva respecto de una instalación existente; realizar un respaldo antes de recrearla.
-- **Separación de componentes:** el backend necesita Tomcat y MySQL; el cliente React se ejecuta por separado.
-- **Alcance de la entrega:** este repositorio contiene el proyecto académico y la documentación del Sprint III. No debe considerarse una configuración lista para producción sin revisiones adicionales de seguridad y operación.
+- **Separación de componentes:** el backend utiliza Tomcat y MySQL; el cliente React es independiente y se entrega mediante nginx en Docker Compose.
+- **Alcance de la entrega:** este repositorio contiene el proyecto académico y los manuales de la Fase 4. La publicación para demostración no equivale a una plataforma de producción sin revisiones adicionales de seguridad y operación.
 
 ## Información académica
 
 **Institución:** Universidad Don Bosco  
 **Asignatura:** Desarrollo de Aplicaciones Web con Framework (DWF901)  
 **Proyecto:** Sistema de Gestión de Recursos Humanos  
-**Etapa:** Sprint III — API REST y cliente consumidor; Fase 4 — correo y contraseñas
+**Etapa:** Fase 4, Sprint IV — Spring, calidad y liberación
 
 **Año:** 2026
 
