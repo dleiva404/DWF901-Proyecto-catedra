@@ -397,3 +397,10 @@ button:disabled {
     width: 100%;
     height: auto;
 }
+
+/* Ajuste de gráficos para pantallas pequeñas */
+@media (max-width: 560px) {
+    .cliente-metricas-graficos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
