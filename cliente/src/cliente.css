@@ -349,3 +349,51 @@ button:disabled {
         flex: 1 1 160px;
     }
 }
+
+/* Metricas de solicitudes */
+.cliente-metricas-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.cliente-metricas-filtros .rh-campo {
+    flex: 1 1 150px;
+}
+
+.cliente-metricas-filtros select {
+    height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 400;
+}
+
+.cliente-metricas-botones,
+.cliente-metricas-descargas {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cliente-metricas-graficos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+}
+
+.cliente-grafico {
+    margin: 0;
+    background: #fff;
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: var(--sombra);
+    box-sizing: border-box;
+}
+
+.cliente-grafico-svg {
+    width: 100%;
+    height: auto;
+}
