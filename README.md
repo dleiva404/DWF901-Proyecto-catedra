@@ -299,9 +299,11 @@ Documentación disponible:
 - [Manual de correo y contraseñas](docs/manual-correo-y-contrasena.md).
 - [Arquitectura técnica — Fase 4](docs/arquitectura.md).
 - [Guía de despliegue — Fase 4](docs/despliegue.md).
+- [Seguridad y justificación de Spring — Fase 4](docs/seguridad.md).
 - [Manual de usuario — Fase 4](docs/Manual%20de%20usuario%20-%20DWF.pdf).
 - [Manual técnico — Fase 4](docs/Manual%20tecnico%20-%20DWF.pdf).
-- [Notas de versión de la Fase 4](docs/notas-version-fase4.md).
+- [Informe de evidencias de métricas y reportes — Fase 4](docs/Informe%20Evidencias%20Metricas%20-%20DWF.pdf).
+- [Notas de versión de la Fase 4](docs/Notas%20version%20Fase%20IV.md).
 - [Migración de recuperación de contraseñas](docs/sql/recuperacion_contrasena.sql).
 - [Documentación de endpoints de Empleado](docs/endpoints-empleado.md).
 - Scripts de comprobación: [`prueba-api.ps1`](docs/prueba-api.ps1) y [`prueba-constancias.ps1`](docs/prueba-constancias.ps1).
