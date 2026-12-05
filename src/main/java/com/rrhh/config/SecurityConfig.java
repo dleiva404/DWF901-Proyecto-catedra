@@ -89,6 +89,8 @@ public class SecurityConfig {
                 // empleados (solo RRHH)
                 .antMatchers(HttpMethod.GET, "/api/empleados").hasRole(RRHH)
                 .antMatchers(HttpMethod.GET, "/api/empleados/*").hasRole(RRHH)
+                // métricas y reportes (RRHH y JEFATURA; el recurso limita el alcance)
+                .antMatchers(HttpMethod.GET, "/api/metricas/**").hasAnyRole(JEFATURA, RRHH)
                 // panel Admin TI (solo ADMIN)
                 .antMatchers(HttpMethod.GET, "/api/admin/usuarios").hasRole(ADMIN)
                 .antMatchers(HttpMethod.GET, "/api/admin/roles").hasRole(ADMIN)
