@@ -7,6 +7,9 @@ export default function Layout({ usuario, seccion, setSeccion, onLogout, ocupado
   const opciones = [
     ...(rol === 'JEFATURA' ? [{ id: 'jefatura', nombre: 'Solicitudes de empleados', icono: 'equipo' }] : []),
     ...(rol === 'RRHH' ? [{ id: 'gestionConstancias', nombre: 'Gestión de constancias', icono: 'documento' }] : []),
+    ...(rol === 'JEFATURA' || rol === 'RRHH'
+      ? [{ id: 'metricas', nombre: 'Métricas y reportes', icono: 'documento' }]
+      : []),
     { id: 'solicitudes', nombre: 'Mis solicitudes', icono: 'calendario' },
     { id: 'incapacidad', nombre: 'Registrar incapacidad', icono: 'documento' },
     { id: 'constancias', nombre: rol === 'RRHH' ? 'Mis constancias' : 'Constancias', icono: 'documento' },
