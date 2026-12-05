@@ -1,0 +1,12 @@
+DWF901 · Fase 4 · comprobación de autenticación API
+Fecha: 2026-12-05 · entorno: Docker local · http://127.0.0.1
+
+F4-04 · GET /SistemaRRHH/api/metricas/solicitudes, sin encabezado Authorization
+Resultado: HTTP 401
+Respuesta: {"codigo":401,"mensaje":"Autenticación requerida","ruta":"/api/metricas/solicitudes","fechaHora":"2026-12-05T11:33:38"}
+
+F4-21 · GET /SistemaRRHH/api/metricas/solicitudes, con token ficticio no válido
+Resultado: HTTP 401
+Respuesta: {"codigo":401,"mensaje":"Token inválido o vencido","ruta":"/api/metricas/solicitudes","fechaHora":"2026-12-05T11:34:05"}
+
+Las respuestas provienen de los resultados de PowerShell proporcionados durante la ejecución manual. No se incluyen contraseñas ni tokens reales.

@@ -6,7 +6,7 @@
 
 **Alcance:** instalación, configuración, ejecución, pruebas y recuperación con Docker Compose.
 
-> **Estado de la entrega:** despliegue local verificado y entorno público operativo en un VPS de OVHcloud (2 de diciembre de 2026). React, JSF y la API fueron comprobados desde un navegador externo; la validación del destino público del QR sigue pendiente.
+> **Estado de la entrega:** despliegue local verificado y VPS de OVHcloud actualizado a `main` el **5 de diciembre de 2026**. Se comprobaron React, JSF, la API, los perfiles de usuario, la persistencia de una constancia aprobada y su validación pública mediante código QR. También se verificó el respaldo con Docker local. La confirmación grupal del entorno de demostración continúa pendiente.
 
 ## 1. Componentes del despliegue
 
@@ -104,7 +104,9 @@ El archivo `sistema_permisos.sql` se importa automáticamente al crearse **por p
 
 ## 5. Pruebas del despliegue local
 
-Se ejecutó `mvn test` desde IntelliJ y se obtuvo **BUILD SUCCESS: 207 pruebas, 0 fallos, 0 errores, 0 omitidas**.
+Se ejecutó `mvn test` desde IntelliJ y se obtuvo **BUILD SUCCESS: 207 pruebas, 0 fallos, 0 errores, 0 omitidas** (ejecución de la versión anterior, conservada como evidencia histórica).
+
+**Versión actualizada de `main` (5 de diciembre de 2026):** se ejecutó la fase `test` de Maven desde IntelliJ IDEA en la rama local `feature/pruebas-fase4-sara`, basada en `main`. El resultado fue **BUILD SUCCESS: 214 pruebas, 0 fallos, 0 errores y 0 omitidas**. La ejecución finalizó a las 11:16:55 (UTC−06:00). La evidencia se presenta en la Figura 18.
 
 También se realizaron las siguientes comprobaciones con Docker Compose:
 
@@ -121,7 +123,7 @@ También se realizaron las siguientes comprobaciones con Docker Compose:
 | Reinicio de Tomcat | Ejecutar `docker compose restart app` e iniciar sesión nuevamente. | **Correcto:** la aplicación volvió a responder. |
 | Persistencia de MySQL | Ejecutar `docker compose down` y luego `docker compose up -d`; consultar la constancia de David. | **Correcto:** la constancia continuó en estado «Aprobada». |
 
-Para reproducir el caso de Copro, se utilizó una **constancia laboral**: la constancia salarial no estaba disponible para David porque los datos de prueba no incluyen su salario. La imagen del QR confirma que fue generado; **su destino público se verificará después de publicar el sistema**.
+Para reproducir el caso de Copro, se utilizó una **constancia laboral**: la constancia salarial no estaba disponible para David porque los datos de prueba no incluyen su salario. La imagen del QR confirma que fue generado; su funcionamiento con la dirección pública se verificó el 5 de diciembre de 2026 (sección 6.6).
 
 El panel ADMIN se validó en JSF, que es la interfaz contemplada para ese módulo. El cliente React no expone el panel administrativo y puede mostrar una respuesta de autorización al intentar usar funciones de empleado con ese perfil; esto no modifica el resultado de la prueba del módulo en JSF.
 
@@ -167,7 +169,7 @@ Las siguientes capturas corresponden a las comprobaciones efectivamente realizad
 | Aplicación JSF | `http://149.202.45.174/SistemaRRHH/login.xhtml` | Pantalla de inicio de sesión visible. |
 | API REST | `http://149.202.45.174/SistemaRRHH/api/ping` | HTTP 200; respuesta `{"status":"ok"}`. |
 
-**Alcance de esta validación:** el acceso de Juan Pérez se observó en React desde la IP pública. Las pruebas funcionales de los demás roles, la aprobación de constancias y la persistencia se completaron en el entorno local (sección 5); no se presentan como pruebas públicas ya ejecutadas.
+**Alcance de la validación pública:** el 2 de diciembre se comprobó el acceso a React, JSF, la API y el perfil EMPLEADO. El **5 de diciembre**, después de actualizar el VPS a `main`, se verificaron también **JEFATURA**, **RRHH** (incluido «Métricas y reportes») y **ADMIN en JSF**. Se aprobó una constancia laboral de David Leiva y se comprobó que su estado persistió después de detener y volver a levantar Docker Compose. Estas pruebas públicas se detallan en la sección 6.4.
 
 ### 6.2 Pasos ejecutados en el VPS
 
@@ -186,7 +188,20 @@ Las siguientes capturas corresponden a las comprobaciones efectivamente realizad
    cd DWF901-Proyecto-catedra
    ```
 
-   Una vez integrados los cambios a `main`, las siguientes instalaciones deben utilizar la rama estable acordada por el equipo.
+   **Actualización del VPS a `main` (5 de diciembre de 2026):** después de integrar el PR de despliegue y las funcionalidades recientes del equipo, se conservó el archivo `.env` y se cambió el repositorio del servidor desde `feature/despliegue-arquitectura-sara` a `main`. Dado que el clon original tenía únicamente una rama, primero se recuperó la referencia remota de `main` y luego se creó su rama de seguimiento.
+
+   ```sh
+   # Dentro de DWF901-Proyecto-catedra, sin compartir ni subir el archivo privado:
+   cp .env "$HOME/.sistemarrhh-env-respaldo"
+   chmod 600 "$HOME/.sistemarrhh-env-respaldo"
+   git remote set-branches --add origin main
+   git fetch origin
+   git switch -c main --track origin/main
+   git pull --ff-only
+   sudo docker compose up -d --build
+   ```
+
+   El despliegue conservó el volumen de MySQL y las contraseñas de los usuarios de prueba. No se ejecutó `docker compose down -v`. La actualización incorporó el módulo de métricas y reportes disponible en `main`.
 
 4. Se creó el archivo privado de entorno en el servidor, sin registrarlo en Git:
 
@@ -208,6 +223,9 @@ Las siguientes capturas corresponden a las comprobaciones efectivamente realizad
 6. Se confirmó la API desde el propio servidor con `curl -i http://127.0.0.1/SistemaRRHH/api/ping`. Se cambiaron las contraseñas iniciales de los ocho usuarios mediante la API, con el puerto web aún limitado a localhost (procedimiento en 6.3).
 7. Tras cambiar las claves, se restituyó la publicación del cliente en `80:80`, se ejecutó `sudo docker compose up -d` y se verificó que `cliente` publicara `0.0.0.0:80->80/tcp`; `app` y `db` permanecieron en la red interna de Docker. MySQL reportó estado `healthy`.
 8. Desde un navegador externo se comprobaron React, JSF, la respuesta de la API y el inicio de sesión del empleado Juan Pérez en React.
+9. Tras actualizar el VPS el 5 de diciembre, `sudo docker compose ps` mostró `db` **healthy** y `app` y `cliente` **Up**; `curl -i http://127.0.0.1/SistemaRRHH/api/ping` devolvió **HTTP 200** y `{"status":"ok"}`. En MySQL se confirmó la existencia de la tabla `recuperacion_contrasena` y el rol `ADMIN` de `carlos.cornejo`.
+10. Se repitieron las comprobaciones de los perfiles RRHH (`ana`, métricas), ADMIN (`carlos.cornejo`, panel de usuarios **JSF**), EMPLEADO (`juan`) y JEFATURA (`carlos`) desde el VPS. Luego, `sudo docker compose restart app` y el ciclo `sudo docker compose down` / `sudo docker compose up -d` se completaron correctamente, sin usar `-v`.
+11. Se solicitó una constancia laboral con `david.leiva` y se aprobó con `ana`; después de repetir el ciclo de detención y arranque de Docker Compose, la constancia continuó en estado **APROBADA**. También se comprobó que `ana` pudo volver a ingresar con su contraseña actualizada.
 
 La aplicación quedó en tres servicios: **`db`** (MySQL 8, volumen persistente), **`app`** (Tomcat 9, WAR Java 8) y **`cliente`** (nginx y React). No se publicaron los puertos 3306 ni 8080 desde Docker. La ruta `/SistemaRRHH/` sigue siendo reenviada a Tomcat por nginx y conserva el encabezado `Host` para construir enlaces con la dirección del servidor.
 
@@ -243,7 +261,57 @@ Las capturas siguientes se obtuvieron desde el navegador durante la validación 
 
 ![Panel de solicitudes de Juan Pérez en React publicado](img/evidencias/vps_react_empleado_juan.webp)
 
-**Validación todavía pendiente:** solicitar y aprobar una constancia de Copro **desde el servidor público**, abrir el PDF y escanear su código QR desde otro dispositivo para comprobar que apunta a `http://149.202.45.174/` y no a una dirección local. El PDF con el logo y el QR ya se verificó en el entorno local (sección 5), pero eso no sustituye la prueba de la dirección pública.
+### 6.5 Verificaciones realizadas tras actualizar a `main` (5 de diciembre de 2026)
+
+| Comprobación en el VPS | Resultado observado |
+| --- | --- |
+| `docker compose ps` y API `/ping` | **Correcto:** tres servicios activos, `db` healthy y HTTP 200 con `{"status":"ok"}`. |
+| Esquema y rol ADMIN | **Correcto:** tabla `recuperacion_contrasena` existente; `carlos.cornejo` figura como ADMIN en MySQL. |
+| RRHH (`ana`) en React | **Correcto:** pantalla «Métricas y reportes», totales y opciones de descarga de PDF y Excel. Los totales se mostraron en cero para los datos de la prueba. |
+| ADMIN (`carlos.cornejo`) en JSF | **Correcto:** «Usuarios del sistema», ocho usuarios activos y opciones de administración. |
+| EMPLEADO (`juan`) en React | **Correcto:** panel «Mis solicitudes», saldo de vacaciones y acceso a constancias. |
+| JEFATURA (`carlos`) en React | **Correcto:** bandeja «Solicitudes de empleados» y menú «Métricas y reportes». |
+| Reinicio de Tomcat | **Correcto:** `sudo docker compose restart app` terminó sin errores. |
+| Persistencia de cuentas | **Correcto:** después de `docker compose down` y `up -d`, `ana` pudo iniciar sesión con su contraseña ya cambiada. |
+| Persistencia de constancia | **Correcto:** la constancia laboral de David Leiva, aprobada por RRHH, continuó **APROBADA** tras otro ciclo `down` / `up -d`. |
+
+**Figura 11.** RRHH: módulo de métricas y reportes desde el VPS actualizado.
+
+![Métricas y reportes de RRHH en el VPS](img/evidencias/vps_main_metricas_rrhh.webp)
+
+**Figura 12.** ADMIN: módulo de usuarios del sistema desde JSF en el VPS.
+
+![Administrador en JSF con ocho usuarios](img/evidencias/vps_main_admin_jsf.webp)
+
+**Figura 13.** EMPLEADO: panel de Juan Pérez desde React.
+
+![Panel EMPLEADO después de actualizar el VPS](img/evidencias/vps_main_empleado_juan.webp)
+
+**Figura 14.** JEFATURA: bandeja del departamento desde React.
+
+![Panel JEFATURA después de actualizar el VPS](img/evidencias/vps_main_jefatura_carlos.webp)
+
+**Figura 15.** Constancia laboral de David Leiva en estado aprobado antes del último reinicio.
+
+![Constancia laboral aprobada](img/evidencias/vps_main_constancia_aprobada.webp)
+
+**Figura 16.** La misma constancia continuó aprobada tras detener y volver a levantar los contenedores.
+
+![Persistencia de constancia aprobada en el VPS](img/evidencias/vps_main_constancia_persistente.webp)
+
+**Cierre de verificaciones:** el QR público fue comprobado desde un teléfono con datos móviles (sección 6.6) y se completó el ensayo de respaldo con Docker local. Solo queda pendiente la confirmación grupal del entorno de demostración.
+
+### 6.6 Verificación pública del QR y respaldo con Docker local
+
+El **5 de diciembre de 2026** se descargó desde React el PDF de la constancia laboral aprobada de David Leiva, emitida por Copro para Banco Agrícola. Se escaneó el código QR desde un teléfono con datos móviles, que abrió la dirección pública `149.202.45.174` y mostró el mensaje **«Constancia auténtica»** con los datos correspondientes. La dirección no apuntó a `localhost` ni a `127.0.0.1`.
+
+**Figura 17.** Verificación pública de la constancia laboral de David Leiva.
+
+![Verificación de constancia auténtica desde el VPS público](img/evidencias/vps_main_qr_publico_recortado.webp)
+
+*Nota.* La captura muestra la dirección pública y el resultado de la validación, sin exponer el token completo.
+
+También se verificó el entorno de respaldo en Windows mediante `docker compose up -d`. Los servicios `app` y `cliente` quedaron en estado **running**, mientras que `db` mostró **healthy**. El ensayo de Docker local se completó; la confirmación grupal del VPS permanece pendiente.
 
 ## 7. Reinicio y persistencia
 
@@ -265,7 +333,7 @@ Levantarlos de nuevo sin reconstruir las imágenes:
 docker compose up -d
 ```
 
-El volumen `datos-mysql` conserva usuarios, solicitudes y constancias entre estos dos comandos. Las sesiones de usuario no persisten al reiniciar Tomcat, porque los tokens se almacenan en memoria.
+El volumen `datos-mysql` conserva usuarios, solicitudes y constancias entre estos dos comandos. **En el VPS se comprobó el 5 de diciembre de 2026:** la constancia laboral de David Leiva continuó aprobada después de detener y levantar nuevamente los contenedores. Las sesiones de usuario no persisten al reiniciar Tomcat, porque los tokens se almacenan en memoria.
 
 ## 8. Diagnóstico y recuperación
 
@@ -301,8 +369,17 @@ El script `sistema_permisos.sql` se ejecutará nuevamente al inicializar el volu
 - [x] Contraseñas iniciales de los ocho usuarios cambiadas antes de abrir el acceso público.
 - [x] Solo el puerto web 80 publicado por Docker; MySQL (3306) y Tomcat (8080) permanecen internos.
 - [x] Inicio de sesión del empleado Juan Pérez comprobado en React desde el VPS.
-- [ ] Código QR de la constancia de Copro verificado con la dirección pública.
-- [ ] Prueba de los demás roles y persistencia repetida en el servidor público.
-- [ ] Confirmación grupal del entorno de demostración y ensayo con Docker local como respaldo.
+- [x] Código QR de la constancia de Copro verificado con la dirección pública desde un teléfono con datos móviles (5 de diciembre de 2026).
+- [x] Prueba de los demás roles y persistencia repetida en el servidor público (5 de diciembre de 2026: RRHH, JEFATURA, EMPLEADO y ADMIN en JSF; constancia aprobada tras reinicio).
+- [ ] Confirmación grupal del entorno de demostración (ensayo con Docker local completado el 5 de diciembre de 2026).
+- [x] Pruebas automatizadas de Maven ejecutadas sobre la versión actualizada: 214 pruebas, sin fallos, errores ni omisiones (5 de diciembre de 2026).
+
+### Evidencia de pruebas automatizadas
+
+**Figura 18.** Resultado de las 214 pruebas automatizadas de Maven.
+
+![Ejecución de Maven con 214 pruebas y BUILD SUCCESS](img/evidencias/f4_maven_214_pruebas.webp)
+
+*Nota.* Ejecución de Maven desde IntelliJ IDEA el 5 de diciembre de 2026; se muestran los totales y el resultado final sin fallos.
 
 La documentación de los módulos Spring, el modelo de datos y las decisiones arquitectónicas se encuentra en [arquitectura.md](arquitectura.md).
