@@ -53,6 +53,7 @@ En desarrollo local, el backend se despliega en Tomcat y el cliente se ejecuta m
 - Consulta de solicitudes correspondientes al perfil de Jefatura.
 - Aprobación o rechazo de solicitudes.
 - Registro de motivos de rechazo y validación de permisos.
+- Métricas y reportes de solicitudes (por estado, tipo y mes) con descarga en PDF y Excel: Jefatura ve su departamento y RRHH toda la empresa.
 
 ### Constancias e incapacidades
 
@@ -80,8 +81,8 @@ El sistema contempla cuatro roles, cuyas operaciones son autorizadas en el servi
 | Rol | Funciones principales |
 | --- | --- |
 | `EMPLEADO` | Registrar y consultar solicitudes propias, revisar vacaciones, solicitar constancias y registrar incapacidades. |
-| `JEFATURA` | Consultar solicitudes del ámbito autorizado y aprobarlas o rechazarlas. |
-| `RRHH` | Consultar información autorizada de empleados, constancias e incapacidades y gestionar constancias. |
+| `JEFATURA` | Consultar solicitudes del ámbito autorizado, aprobarlas o rechazarlas y consultar métricas de su departamento. |
+| `RRHH` | Consultar información autorizada de empleados, constancias e incapacidades, gestionar constancias y consultar métricas de toda la empresa. |
 | `ADMIN` | Administrar usuarios, roles y estado de las cuentas desde el panel **Usuarios del sistema** de JSF. |
 
 La autenticación y autorización de la API se gestionan con Spring Security. El panel `ADMIN` es funcional en la aplicación JSF; **no se presenta como un módulo administrativo del cliente React**. La autorización efectiva siempre se comprueba en el servidor.
@@ -213,6 +214,8 @@ El archivo SQL incluye cuentas iniciales con contraseñas almacenadas mediante *
 
 **Las contraseñas de las cuentas de prueba se obtienen del equipo responsable por un canal privado.** No se publican contraseñas, tokens activos ni valores locales de conexión en el README. Los usuarios disponibles pueden variar si la base de pruebas se ha modificado.
 
+Las cuentas cargadas desde `sistema_permisos.sql` traen una contraseña inicial de demostración. Hay que cambiarla en cualquier entorno accesible desde internet; el entorno público ya usa contraseñas distintas.
+
 ## Estructura del proyecto
 
 ```text
@@ -276,9 +279,11 @@ El servidor publica los recursos bajo el prefijo `/SistemaRRHH/api`.
 | `/incapacidades`, `/incapacidades/{id}` | Registrar o consultar incapacidades. |
 | `/constancias`, `/constancias/{id}` | Solicitar y consultar constancias. |
 | `/constancias/{id}/aprobar`, `/constancias/{id}/rechazar` | Gestionar constancias desde RRHH. |
+| `/metricas/solicitudes`, `/pdf`, `/excel` | Consultar métricas y descargar reportes (Jefatura y RRHH). |
+| `/admin/usuarios`, `/admin/roles` y acciones | Administrar usuarios y roles (solo Admin). |
 | `/constancias/{id}/pdf` | Descargar una constancia en PDF autorizada. |
 
-Los detalles de métodos HTTP, parámetros, validaciones, códigos de respuesta y autorización se encuentran en el [contrato REST v1.3](docs/contrato-api-rest.md).
+Los detalles de métodos HTTP, parámetros, validaciones, códigos de respuesta y autorización se encuentran en el [contrato REST v1.4](docs/contrato-api-rest.md).
 
 **Nota de seguridad:** a diferencia de un JWT, el token Bearer de esta implementación es **opaco** y se conserva en memoria del servidor. Su duración configurada es de 30 minutos; al reiniciar el servidor, los tokens emitidos dejan de ser válidos.
 

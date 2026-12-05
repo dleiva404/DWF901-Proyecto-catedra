@@ -1,6 +1,6 @@
 # Contrato de API REST — SistemaRRHH
 
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Base URL:** `/SistemaRRHH/api` (en este documento las rutas se escriben sin el prefijo, por ejemplo `/ping`)  
 **Formato:** JSON (`application/json`, codificación UTF-8), salvo el PDF de constancia  
 **Fechas:** `yyyy-MM-dd` · **Fecha y hora:** `yyyy-MM-dd'T'HH:mm:ss`  
@@ -85,6 +85,15 @@ Un cliente en otro origen (Parte 5) necesita CORS: el servidor debe permitir su 
 | 24 | POST | `/auth/cambiar-contrasena` | Autenticado | 204 | 400, 401 |
 | 25 | POST | `/auth/recuperar` | Público | 204 sin revelar si existe el usuario | 400 |
 | 26 | POST | `/auth/restablecer` | Público | 204 | 400 |
+| 27 | GET | `/metricas/solicitudes` | Jefatura o RRHH | 200 resumen con totales y datos para gráficos | 400, 401, 403 |
+| 28 | GET | `/metricas/solicitudes/pdf` | Jefatura o RRHH | 200 `application/pdf` | 400, 401, 403 |
+| 29 | GET | `/metricas/solicitudes/excel` | Jefatura o RRHH | 200 `.xlsx` | 400, 401, 403 |
+| 30 | GET | `/admin/usuarios` | Admin | 200 lista de usuarios | 401, 403 |
+| 31 | GET | `/admin/roles` | Admin | 200 lista de roles | 401, 403 |
+| 32 | POST | `/admin/usuarios` | Admin | 201 usuario creado (incluye `Location`) | 400, 401, 403, 404, 409 |
+| 33 | POST | `/admin/usuarios/{id}/rol` | Admin | 204 | 400, 401, 403, 404, 409 |
+| 34 | POST | `/admin/usuarios/{id}/activar` | Admin | 204 | 400, 401, 403, 404 |
+| 35 | POST | `/admin/usuarios/{id}/desactivar` | Admin | 204 | 400, 401, 403, 404, 409 |
 
 Qué ve cada rol en las listas (endpoints 8, 15 y 18):
 
@@ -464,6 +473,45 @@ Content-Disposition: inline; filename=constancia_8.pdf
 
 Solo puede descargarla el empleado dueño o RRHH; para otro empleado responde `404`. Si la constancia no está `APROBADA` responde `409`. El PDF incluye el código QR de verificación.
 
+### 5.21. Métricas y reportes — `GET /metricas/solicitudes`, `/pdf` y `/excel`
+
+Solo para Jefatura y RRHH. RRHH ve toda la empresa; Jefatura, solo los empleados de su departamento. Empleado y Admin reciben `403`. Aceptan los mismos filtros opcionales de `GET /solicitudes`: `estado`, `tipoSolicitudId`, `departamentoId`, `desde` y `hasta`. Un valor inválido, o `desde` posterior a `hasta`, responde `400`.
+
+Respuesta `200` de `GET /metricas/solicitudes` (ejemplo):
+
+```json
+{
+  "alcance": "TODA_LA_EMPRESA",
+  "total": 3,
+  "diasAprobados": 4,
+  "porEstado": [
+    { "etiqueta": "PENDIENTE", "cantidad": 1 },
+    { "etiqueta": "APROBADA", "cantidad": 2 },
+    { "etiqueta": "RECHAZADA", "cantidad": 0 },
+    { "etiqueta": "CANCELADA", "cantidad": 0 }
+  ],
+  "porTipo": [
+    { "etiqueta": "AUSENCIA", "cantidad": 1 },
+    { "etiqueta": "VACACIONES", "cantidad": 2 }
+  ],
+  "porMes": [
+    { "etiqueta": "2026-12", "cantidad": 3 }
+  ]
+}
+```
+
+`alcance` vale `TODA_LA_EMPRESA` para RRHH y `MI_DEPARTAMENTO` para Jefatura. Los cuatro estados siempre aparecen, aunque sean cero. `/pdf` responde `application/pdf` y `/excel` responde `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`; ambos con `Content-Disposition: attachment` y con los mismos filtros.
+
+### 5.22. Administración de usuarios — `/admin/...`
+
+Solo para el rol Admin; cualquier otro rol recibe `403`. Las acciones usan `POST` porque el CORS de la API solo permite `GET`, `POST` y `DELETE`.
+
+- `GET /admin/usuarios`: lista con `id`, `username`, `empleadoId`, `empleadoNombre`, `rolId`, `rol`, `activo` y `ultimoAcceso`.
+- `GET /admin/roles`: lista con `id`, `nombre` y `descripcion`.
+- `POST /admin/usuarios`: cuerpo `{ "empleadoId", "username", "rolId", "contrasena" }`. El nombre de usuario tiene de 3 a 50 caracteres y la contraseña de 8 a 128. Responde `404` si el empleado no existe, `400` si el rol no existe y `409` si el nombre de usuario ya existe o el empleado ya tiene usuario.
+- `POST /admin/usuarios/{id}/rol`: cuerpo `{ "rolId" }`. Un administrador no puede quitarse su propio rol ni dejar el sistema sin un Admin activo (`409`).
+- `POST /admin/usuarios/{id}/activar` y `/desactivar`: un administrador no puede desactivarse a sí mismo ni dejar el sistema sin un Admin activo (`409`). Un usuario inexistente responde `404`.
+
 ## 6. Formato común de error
 
 Todas las respuestas de error usan el mismo JSON:
@@ -499,9 +547,10 @@ Los errores de validación (`400`) incluyen además `campos`, con un texto por c
 ## 7. Reglas de autorización
 
 - **Empleado:** consulta y gestiona solo sus solicitudes, incapacidades y constancias; puede cancelar sus solicitudes pendientes.
-- **Jefatura:** además de lo propio, ve las solicitudes de los empleados de su departamento y puede aprobarlas o rechazarlas. No puede resolver las suyas.
-- **RRHH:** además de lo propio, consulta empleados, solicitudes e incapacidades de todos, y aprueba o rechaza constancias.
-- **No autenticado:** solo accede a `/ping` y `/auth/login`.
+- **Jefatura:** además de lo propio, ve las solicitudes de los empleados de su departamento y puede aprobarlas o rechazarlas. No puede resolver las suyas. También consulta métricas y reportes de su departamento.
+- **RRHH:** además de lo propio, consulta empleados, solicitudes e incapacidades de todos, y aprueba o rechaza constancias. También consulta métricas y reportes de toda la empresa.
+- **Admin:** solo administra usuarios y roles (`/admin/...`); no accede a solicitudes, constancias ni métricas.
+- **No autenticado:** solo accede a `/ping`, `/auth/login`, `/auth/recuperar` y `/auth/restablecer`.
 - Datos de otro empleado: `404`, aunque se conozca el identificador.
 
 ## 8. Pendientes de validación
@@ -518,3 +567,8 @@ Los errores de validación (`400`) incluyen además `campos`, con un texto por c
 - `GET /vacaciones/saldo`: se agrega `diasPendientes`.
 - Solicitudes (`GET /solicitudes`, `GET /solicitudes/{id}` y `POST /solicitudes`): se agrega `empleadoNombre`.
 - Los filtros `empleadoId` y `departamentoId` de `GET /solicitudes` ya están implementados.
+
+## 10. Cambios respecto a la v1.3
+
+- Se agregan las métricas y reportes de solicitudes: `GET /metricas/solicitudes`, `/pdf` y `/excel`.
+- Se agregan las rutas de administración de usuarios `/admin/...`, solo para el rol Admin.
