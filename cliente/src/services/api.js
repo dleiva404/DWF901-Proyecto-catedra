@@ -19,16 +19,16 @@ export function eliminarToken() {
 // Comunicación centralizada con la API REST
 export async function apiRequest(
     ruta,
-    { method = 'GET', body, responseType = 'json' } = {}
+    { method = 'GET', body, responseType = 'json', accept } = {}
 ) {
     const token = obtenerToken()
 
     const opciones = {
         method,
         headers: {
-            Accept: responseType === 'blob'
+            Accept: accept || (responseType === 'blob'
                 ? 'application/pdf'
-                : 'application/json',
+                : 'application/json'),
         },
     }
 

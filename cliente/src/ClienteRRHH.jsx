@@ -3,6 +3,7 @@ import { cerrarSesion, obtenerUsuario } from './services/auth'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import MisSolicitudes from './pages/MisSolicitudes'
+import Metricas from './pages/Metricas'
 import Jefatura from './pages/Jefatura'
 import Constancias from './pages/Constancias'
 import Incapacidad from './pages/Incapacidad'
@@ -56,6 +57,7 @@ export default function ClienteRRHH() {
 
   return <Layout usuario={usuario} seccion={seccion} setSeccion={setSeccion} onLogout={salir} ocupado={saliendo}>
     {seccion === 'jefatura' && usuario.rol?.toUpperCase() === 'JEFATURA' ? <Jefatura usuario={usuario} /> :
+      seccion === 'metricas' && ['JEFATURA', 'RRHH'].includes(usuario.rol?.toUpperCase()) ? <Metricas /> :
       seccion === 'incapacidad' ? <Incapacidad volver={() => setSeccion('solicitudes')} /> :
       seccion === 'constancias' ? <Constancias usuario={usuario} /> :
       <MisSolicitudes usuario={usuario} irAIncapacidad={() => setSeccion('incapacidad')} />}
